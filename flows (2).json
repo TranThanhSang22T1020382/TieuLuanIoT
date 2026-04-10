@@ -1,0 +1,539 @@
+[
+    {
+        "id": "flow1",
+        "type": "tab",
+        "label": "IoT Chăn nuôi",
+        "disabled": false,
+        "info": ""
+    },
+    {
+        "id": "mqtt_in_env",
+        "type": "mqtt in",
+        "z": "flow1",
+        "name": "ESP32 ENV",
+        "topic": "iot/chan-nuoi/env",
+        "qos": "0",
+        "datatype": "auto",
+        "broker": "broker1",
+        "inputs": 0,
+        "x": 120,
+        "y": 100,
+        "wires": [
+            [
+                "json_env"
+            ]
+        ]
+    },
+    {
+        "id": "json_env",
+        "type": "json",
+        "z": "flow1",
+        "name": "Parse JSON",
+        "property": "payload",
+        "action": "",
+        "pretty": false,
+        "x": 300,
+        "y": 100,
+        "wires": [
+            [
+                "func_split",
+                "func_alert",
+                "2a7cac3ed5f87474"
+            ]
+        ]
+    },
+    {
+        "id": "func_split",
+        "type": "function",
+        "z": "flow1",
+        "name": "Split fields",
+        "func": "return [\n  {payload: msg.payload.temperature},\n  {payload: msg.payload.humidity},\n  {payload: msg.payload.gas},\n  {payload: msg.payload.fan ? 1 : 0},\n  {payload: msg.payload.auto ? 1 : 0}\n];",
+        "outputs": 5,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 100,
+        "wires": [
+            [
+                "g_temp",
+                "a3ecf51318680ea2"
+            ],
+            [
+                "g_hum"
+            ],
+            [
+                "g_gas",
+                "4dba023cd2567448"
+            ],
+            [],
+            []
+        ]
+    },
+    {
+        "id": "g_temp",
+        "type": "ui_gauge",
+        "z": "flow1",
+        "name": "Nhiệt độ",
+        "group": "grp1",
+        "order": 1,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "",
+        "label": "Nhiệt độ",
+        "format": "{{value}} °C",
+        "min": 0,
+        "max": "100",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 760,
+        "y": 40,
+        "wires": []
+    },
+    {
+        "id": "g_hum",
+        "type": "ui_gauge",
+        "z": "flow1",
+        "name": "Độ ẩm",
+        "group": "grp1",
+        "order": 2,
+        "width": 6,
+        "height": 4,
+        "label": "Độ ẩm",
+        "format": "{{value}} %",
+        "min": 0,
+        "max": 100,
+        "x": 770,
+        "y": 120,
+        "wires": []
+    },
+    {
+        "id": "g_gas",
+        "type": "ui_gauge",
+        "z": "flow1",
+        "name": "Gas",
+        "group": "grp1",
+        "order": 5,
+        "width": 6,
+        "height": 4,
+        "gtype": "gage",
+        "title": "Gas",
+        "label": "Gas",
+        "format": "{{value}}",
+        "min": 0,
+        "max": "100",
+        "colors": [
+            "#00b500",
+            "#e6e600",
+            "#ca3838"
+        ],
+        "seg1": "",
+        "seg2": "",
+        "diff": false,
+        "className": "",
+        "x": 750,
+        "y": 200,
+        "wires": []
+    },
+    {
+        "id": "sw_fan_state",
+        "type": "ui_switch",
+        "z": "flow1",
+        "name": "Quạt",
+        "label": "Quạt",
+        "group": "grp1",
+        "order": 4,
+        "width": 6,
+        "height": 2,
+        "onvalue": "1",
+        "offvalue": "0",
+        "x": 450,
+        "y": 400,
+        "wires": [
+            [
+                "b37dac5a6bf849d0"
+            ]
+        ]
+    },
+    {
+        "id": "sw_auto_state",
+        "type": "ui_switch",
+        "z": "flow1",
+        "name": "Auto",
+        "label": "Auto",
+        "tooltip": "",
+        "group": "grp1",
+        "order": 7,
+        "width": 6,
+        "height": 2,
+        "passthru": true,
+        "decouple": "false",
+        "topic": "",
+        "topicType": "str",
+        "onvalue": "1",
+        "onvalueType": "str",
+        "onicon": "",
+        "oncolor": "",
+        "offvalue": "0",
+        "offvalueType": "str",
+        "officon": "",
+        "offcolor": "",
+        "animate": true,
+        "className": "",
+        "x": 450,
+        "y": 480,
+        "wires": [
+            [
+                "fe625ff77557a189"
+            ]
+        ]
+    },
+    {
+        "id": "func_alert",
+        "type": "function",
+        "z": "flow1",
+        "name": "Cảnh báo",
+        "func": "let t = msg.payload.temperature;\nlet h = msg.payload.humidity;\nlet g = msg.payload.gas;\n\nlet alert = [];\n\nif (t > 30) {\n    alert.push(\"🔥 Nhiệt độ cao: \" + t + \"°C\");\n}\n\nif (h > 80) {\n    alert.push(\"💧 Độ ẩm cao: \" + h + \"%\");\n}\n\nif (g > 60) {\n    alert.push(\"⚠️ Gas nguy hiểm: \" + g + \"%\");\n}\n\n// Nếu có cảnh báo\nif (alert.length > 0) {\n    msg.payload = alert.join(\" | \");\n    return msg;\n}\n\n// Nếu an toàn\nmsg.payload = \"✅ Môi trường an toàn\";\nreturn msg;",
+        "outputs": 1,
+        "timeout": "",
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 500,
+        "y": 180,
+        "wires": [
+            [
+                "ui_alert"
+            ]
+        ]
+    },
+    {
+        "id": "ui_alert",
+        "type": "ui_text",
+        "z": "flow1",
+        "group": "grp1",
+        "order": 8,
+        "width": 20,
+        "height": 1,
+        "name": "Alert",
+        "label": "Cảnh báo",
+        "format": "{{msg.payload}}",
+        "layout": "row-left",
+        "className": "",
+        "style": true,
+        "font": "Arial,Arial,Helvetica,sans-serif",
+        "fontSize": "10",
+        "color": "#0cdf41",
+        "x": 750,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "a3ecf51318680ea2",
+        "type": "ui_chart",
+        "z": "flow1",
+        "name": "Chart nhiệt độ",
+        "group": "grp1",
+        "order": 3,
+        "width": 8,
+        "height": 4,
+        "label": "chart nhiệt độ",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "",
+        "ymax": "",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 780,
+        "y": 80,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "4dba023cd2567448",
+        "type": "ui_chart",
+        "z": "flow1",
+        "name": "Chart Gas",
+        "group": "grp1",
+        "order": 6,
+        "width": 8,
+        "height": 4,
+        "label": "chart Gas",
+        "chartType": "line",
+        "legend": "false",
+        "xformat": "HH:mm:ss",
+        "interpolate": "linear",
+        "nodata": "",
+        "dot": false,
+        "ymin": "0",
+        "ymax": "100",
+        "removeOlder": 1,
+        "removeOlderPoints": "",
+        "removeOlderUnit": "3600",
+        "cutout": 0,
+        "useOneColor": false,
+        "useUTC": false,
+        "colors": [
+            "#1f77b4",
+            "#aec7e8",
+            "#ff7f0e",
+            "#2ca02c",
+            "#98df8a",
+            "#d62728",
+            "#ff9896",
+            "#9467bd",
+            "#c5b0d5"
+        ],
+        "outputs": 1,
+        "useDifferentColor": false,
+        "className": "",
+        "x": 770,
+        "y": 160,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "12f0f4a9edcf4bbb",
+        "type": "mqtt out",
+        "z": "flow1",
+        "name": "",
+        "topic": "iot/chan-nuoi/cmd",
+        "qos": "",
+        "retain": "",
+        "respTopic": "",
+        "contentType": "",
+        "userProps": "",
+        "correl": "",
+        "expiry": "",
+        "broker": "broker1",
+        "x": 910,
+        "y": 440,
+        "wires": []
+    },
+    {
+        "id": "b37dac5a6bf849d0",
+        "type": "function",
+        "z": "flow1",
+        "name": "PAN button",
+        "func": "msg.payload = JSON.stringify({\n    fan: msg.payload == 1 || msg.payload === true\n});\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 400,
+        "wires": [
+            [
+                "12f0f4a9edcf4bbb"
+            ]
+        ]
+    },
+    {
+        "id": "fe625ff77557a189",
+        "type": "function",
+        "z": "flow1",
+        "name": "auto button",
+        "func": "msg.payload = JSON.stringify({\n    auto: msg.payload == 1 || msg.payload === true\n});\nreturn msg;",
+        "outputs": 1,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 690,
+        "y": 480,
+        "wires": [
+            [
+                "12f0f4a9edcf4bbb"
+            ]
+        ]
+    },
+    {
+        "id": "2a7cac3ed5f87474",
+        "type": "function",
+        "z": "flow1",
+        "name": "Only Alrbet",
+        "func": "// ===== LẤY DỮ LIỆU =====\nlet t = msg.payload.temperature;\nlet h = msg.payload.humidity;\nlet g = msg.payload.gas;\n\n// ===== KIỂM TRA =====\nlet isAlert = (t > 30 || h > 80 || g > 60);\n\n// ===== CHỐNG SPAM =====\nlet now = Date.now();\nlet lastSent = context.get(\"lastSent\") || 0;\n\nif (isAlert && (now - lastSent > 25000)) {\n\n    context.set(\"lastSent\", now);\n\n    // ===== XÁC ĐỊNH MỨC ĐỘ =====\n    let level = \"BÌNH THƯỜNG\";\n    if (g > 60) level = \"NGUY HIỂM\";\n    else if (t > 30 || h > 80) level = \"CẢNH BÁO\";\n\n    // ===== TIÊU ĐỀ EMAIL =====\n    let subject = `🚨 [${level}] IoT CHĂN NUÔI - Cảnh báo môi trường`;\n\n    // ===== NỘI DUNG =====\n    let time = new Date().toLocaleString();\n\n    let content = `\n🚨 HỆ THỐNG CẢNH BÁO\n\nMức độ: ${level}\nThời gian: ${time}\n\n🌡 Nhiệt độ: ${t} °C\n💧 Độ ẩm: ${h} %\n🧪 Gas: ${g} %\n\n⚙️ Chế độ: ${msg.payload.auto ? \"AUTO\" : \"THỦ CÔNG\"}\n🌀 Quạt: ${msg.payload.fan ? \"BẬT\" : \"TẮT\"}\n\n👉 Vui lòng kiểm tra hệ thống ngay!\n`;\n\n    // ===== TELEGRAM =====\n    let msg1 = {\n        payload: {\n            chatId: \"8519951241\",\n            type: \"message\",\n            content: content\n        }\n    };\n\n    // ===== EMAIL =====\n    let msg2 = {\n        to: \"your_email@gmail.com\",\n        topic: subject,\n        payload: content\n    };\n\n    return [msg1, msg2];\n}\n\n// không gửi\nreturn [null, null];",
+        "outputs": 2,
+        "timeout": 0,
+        "noerr": 0,
+        "initialize": "",
+        "finalize": "",
+        "libs": [],
+        "x": 470,
+        "y": 320,
+        "wires": [
+            [
+                "62c9657880b9856c",
+                "262524130cbb52bc"
+            ],
+            [
+                "d3132b176cef9dce"
+            ]
+        ]
+    },
+    {
+        "id": "62c9657880b9856c",
+        "type": "telegram sender",
+        "z": "flow1",
+        "name": "",
+        "bot": "344fb5939ce5f2d2",
+        "haserroroutput": false,
+        "outputs": 1,
+        "x": 810,
+        "y": 280,
+        "wires": [
+            []
+        ]
+    },
+    {
+        "id": "262524130cbb52bc",
+        "type": "debug",
+        "z": "flow1",
+        "name": "debug 1",
+        "active": true,
+        "tosidebar": true,
+        "console": false,
+        "tostatus": false,
+        "complete": "false",
+        "statusVal": "",
+        "statusType": "auto",
+        "x": 480,
+        "y": 240,
+        "wires": []
+    },
+    {
+        "id": "d3132b176cef9dce",
+        "type": "e-mail",
+        "z": "flow1",
+        "server": "smtp.gmail.com",
+        "port": "465",
+        "authtype": "BASIC",
+        "saslformat": true,
+        "token": "oauth2Response.access_token",
+        "secure": true,
+        "tls": true,
+        "name": "sangkt1412@gmail.com",
+        "dname": "mail này",
+        "x": 780,
+        "y": 340,
+        "wires": []
+    },
+    {
+        "id": "broker1",
+        "type": "mqtt-broker",
+        "name": "Local MQTT",
+        "broker": "broker.hivemq.com",
+        "port": "1883",
+        "clientid": "",
+        "autoConnect": true,
+        "usetls": false,
+        "protocolVersion": "4",
+        "keepalive": "60",
+        "cleansession": true,
+        "autoUnsubscribe": true,
+        "birthTopic": "",
+        "birthQos": "0",
+        "birthPayload": "",
+        "birthMsg": {},
+        "closeTopic": "",
+        "closePayload": "",
+        "closeMsg": {},
+        "willTopic": "",
+        "willQos": "0",
+        "willPayload": "",
+        "willMsg": {},
+        "userProps": "",
+        "sessionExpiry": ""
+    },
+    {
+        "id": "grp1",
+        "type": "ui_group",
+        "name": "Môi trường",
+        "tab": "ui_tab1",
+        "order": 1,
+        "disp": true,
+        "width": 20
+    },
+    {
+        "id": "344fb5939ce5f2d2",
+        "type": "telegram bot",
+        "botname": "TieuLuan",
+        "usernames": "iot_lehuubinh_bot",
+        "chatids": "8519951241",
+        "baseapiurl": "",
+        "testenvironment": false,
+        "updatemode": "polling",
+        "pollinterval": 300,
+        "usesocks": false,
+        "sockshost": "",
+        "socksprotocol": "socks5",
+        "socksport": 6667,
+        "socksusername": "anonymous",
+        "sockspassword": "",
+        "bothost": "",
+        "botpath": "",
+        "localbothost": "0.0.0.0",
+        "localbotport": 8443,
+        "publicbotport": 8443,
+        "privatekey": "",
+        "certificate": "",
+        "useselfsignedcertificate": false,
+        "sslterminated": false,
+        "verboselogging": false
+    },
+    {
+        "id": "ui_tab1",
+        "type": "ui_tab",
+        "name": "Dashboard",
+        "icon": "dashboard",
+        "order": 1
+    },
+    {
+        "id": "4d285f1a4e848b20",
+        "type": "global-config",
+        "env": [],
+        "modules": {
+            "node-red-dashboard": "3.6.6",
+            "node-red-contrib-telegrambot": "17.1.3",
+            "node-red-node-email-variable": "1.1.7"
+        }
+    }
+]
